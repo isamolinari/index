@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogo da Memória - Aprender Brincando</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #2b6cb0;
+    }
+
+    #board {
+      display: grid;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    .card {
+      width: 100px;
+      height: 100px;
+      background-color: #3182ce;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2em;
+      cursor: pointer;
+      color: white;
+    }
+
+    .card.revealed {
+      background-color: #fff;
+      color: black;
+      border: 2px solid #3182ce;
+    }
+
+    #info {
+      background: white;
+      border-radius: 10px;
+      margin-top: 20px;
+      padding: 10px;
+      width: 60%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    #next-btn {
+      background: #2b6cb0;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      margin-top: 15px;
+      cursor: pointer;
+    }
+
+    #next-btn:hover {
+      background: #2c5282;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧩 Jogo da Memória — Aprender Brincando</h1>
+  <h2 id="phase-title">Fase 1 - Trânsito</h2>
+
+  <div id="board"></div>
+
+  <div id="info">
+    <h3 id="info-title">Dica Educativa</h3>
+    <p id="info-text">Encontre os pares para aprender sobre trânsito e alimentação saudável!</p>
+  </div>
+
+  <button id="next-btn" style="display:none;">Próxima Fase ▶️</button>
+
+  <script>
+    // ------------------ CONFIGURAÇÃO DAS FASES ------------------
+    const phases = [
+      {
+        name: "Trânsito",
+        pairs: [
+          { emoji: "🚦", text: "O semáforo ajuda a organizar o trânsito." },
+          { emoji: "🚸", text: "Use a faixa de pedestres para atravessar com segurança." },
+          { emoji: "🚗", text: "Sempre use o cinto de segurança no carro." }
+        ]
+      },
+      {
+        name: "Comida Saudável",
+        pairs: [
+          { emoji: "🍎", text: "As frutas são ricas em vitaminas!" },
+          { emoji: "🥦", text: "Os vegetais deixam o corpo forte e saudável." },
+          { emoji: "💧", text: "Beber água é essencial para o corpo." },
+          { emoji: "🥛", text: "Leite e derivados fortalecem os ossos." }
+        ]
+      },
+      {
+        name: "Misto — Hábitos Saudáveis",
+        pairs: [
+          { emoji: "🚲", text: "Andar de bicicleta faz bem à saúde e ao planeta!" },
+          { emoji: "🌳", text: "Cuidar do meio ambiente é responsabilidade de todos." },
+          { emoji: "🍞", text: "Prefira pães e cereais integrais." },
+          { emoji: "🧼", text: "Lavar as mãos evita doenças." },
+          { emoji: "😴", text: "Dormir bem ajuda no aprendizado." }
+        ]
+      }
+    ];
+
+    // ------------------ VARIÁVEIS DO JOGO ------------------
+    let currentPhase = 0;
+    let cards = [];
+    let firstCard = null;
+    let secondCard = null;
+    let matched = 0;
+
+    const board = document.getElementById("board");
+    const infoTitle = document.getElementById("info-title");
+    const infoText = document.getElementById("info-text");
+    const phaseTitle = document.getElementById("phase-title");
+    const nextBtn = document.getElementById("next-btn");
+
+    // ------------------ INICIALIZA JOGO ------------------
+    function startPhase() {
+      const phase = phases[currentPhase];
+      phaseTitle.textContent = `Fase ${currentPhase + 1} - ${phase.name}`;
+      infoTitle.textContent = "Dica Educativa";
+      infoText.textContent = "Encontre todos os pares!";
+      nextBtn.style.display = "none";
+
+      // Cria o baralho de cartas (pares duplicados)
+      cards = [];
+      matched = 0;
+      phase.pairs.forEach((pair, index) => {
+        cards.push({ id: index + "-a", emoji: pair.emoji, matched: false });
+        cards.push({ id: index + "-b", emoji: pair.emoji, matched: false });
+      });
+
+      // Embaralha as cartas
+      cards.sort(() => Math.random() - 0.5);
+
+      // Define o layout do tabuleiro
+      const gridSize = Math.ceil(Math.sqrt(cards.length));
+      board.style.gridTemplateColumns = `repeat(${gridSize}, 100px)`;
+      board.innerHTML = "";
+
+      // Cria as cartas no tabuleiro
+      cards.forEach((card) => {
+        const cardEl = document.createElement("div");
+        cardEl.classList.add("card");
+        cardEl.dataset.id = card.id;
+        cardEl.textContent = "❓";
+        cardEl.addEventListener("click", () => revealCard(cardEl, card));
+        board.appendChild(cardEl);
+      });
+    }
+
+    // ------------------ REVELA UMA CARTA ------------------
+    function revealCard(cardEl, card) {
+      if (card.matched || cardEl.classList.contains("revealed")) return;
+      if (firstCard && secondCard) return;
+
+      cardEl.textContent = card.emoji;
+      cardEl.classList.add("revealed");
+
+      if (!firstCard) {
+        firstCard = { card, element: cardEl };
+      } else {
+        secondCard = { card, element: cardEl };
+        checkMatch();
+      }
+    }
+
+    // ------------------ VERIFICA SE HOUVE PAR ------------------
+    function checkMatch() {
+      const phase = phases[currentPhase];
+      if (firstCard.card.emoji === secondCard.card.emoji) {
+        // Encontrou par
+        firstCard.card.matched = true;
+        secondCard.card.matched = true;
+        matched++;
+
+        // Encontra a dica correspondente
+        const pairInfo = phase.pairs.find(p => p.emoji === firstCard.card.emoji);
+        infoTitle.textContent = "✅ Par encontrado!";
+        infoText.textContent = pairInfo.text;
+
+        firstCard = null;
+        secondCard = null;
+
+        if (matched === phase.pairs.length) {
+          if (currentPhase < phases.length - 1) {
+            infoTitle.textContent = "🎉 Fase concluída!";
+            infoText.textContent = "Você aprendeu e pode seguir para a próxima fase!";
+            nextBtn.style.display = "inline-block";
+          } else {
+            infoTitle.textContent = "🏁 Jogo finalizado!";
+            infoText.textContent = "Parabéns! Você completou todas as fases!";
+          }
+        }
+      } else {
+        // Não deu match
+        setTimeout(() => {
+          firstCard.element.textContent = "❓";
+          secondCard.element.textContent = "❓";
+          firstCard.element.classList.remove("revealed");
+          secondCard.element.classList.remove("revealed");
+          firstCard = null;
+          secondCard = null;
+        }, 800);
+      }
+    }
+
+    // ------------------ AVANÇA PARA PRÓXIMA FASE ------------------
+    nextBtn.addEventListener("click", () => {
+      currentPhase++;
+      startPhase();
+    });
+
+    // Inicia o jogo
+    startPhase();
+  </script>
+</body>
+</html>
